@@ -170,6 +170,8 @@ func diffLines(a, b []string) []Op {
 
 var (
 	reAddr   = regexp.MustCompile(`g1[0-9a-z]{38}`)
+	rePathAd = regexp.MustCompile(`/g1[0-9a-z]{38}`)
+	reLineNo = regexp.MustCompile(`^([^:]*):\d+ `)
 	reNum    = regexp.MustCompile(`\b\d[\d_]*\b`)
 	reMoney  = regexp.MustCompile(`SendCoins|OriginSend|NewBanker|IssueCoin|RemoveCoin|\.Transfer\(|\.Mint\(|\.Burn\(|ugnot`)
 	reExport = regexp.MustCompile(`^func (\([^)]*\) )?([A-Z]\w*)\(`)
@@ -189,16 +191,18 @@ func code(line string) string {
 // notable extracts at most 5 short, plain-text change descriptions.
 func notable(files []FileDiff) []string {
 	var out []string
+	seen := map[string]bool{}
 	add := func(s string) {
 		s = Clean(s)
 		if len(s) > 120 {
 			s = s[:117] + "..."
 		}
-		for _, o := range out {
-			if o == s {
-				return
-			}
+		// The same change repeated on many lines of a file is one change.
+		key := reLineNo.ReplaceAllString(s, "$1 ")
+		if seen[key] {
+			return
 		}
+		seen[key] = true
 		out = append(out, s)
 	}
 	for _, f := range files {
@@ -247,14 +251,21 @@ func rank(s string) int {
 		return 2
 	case strings.Contains(s, "func"):
 		return 3
+	case strings.Contains(s, "import namespace"):
+		return 5
 	}
 	return 4
 }
 
 func describePair(file string, d, a Op, add func(string)) {
-	da, aa := reAddr.FindAllString(d.Text, -1), reAddr.FindAllString(a.Text, -1)
+	da, aa := bareAddrs(d.Text), bareAddrs(a.Text)
 	if len(da) > 0 && len(aa) > 0 && strings.Join(da, ",") != strings.Join(aa, ",") {
-		add(fmt.Sprintf("%s:%d address %s to %s", file, a.Line, short(da[0]), short(aa[0])))
+		add(fmt.Sprintf("%s:%d address %s to %s in %s", file, a.Line, short(da[0]), short(aa[0]), display(a.Text)))
+		return
+	}
+	dp, ap := rePathAd.FindAllString(d.Text, -1), rePathAd.FindAllString(a.Text, -1)
+	if len(dp) > 0 && len(ap) > 0 && strings.Join(dp, ",") != strings.Join(ap, ",") {
+		add(fmt.Sprintf("%s:%d import namespace %s to %s", file, a.Line, short(dp[0][1:]), short(ap[0][1:])))
 		return
 	}
 	// Same line apart from numbers: report the number change.
@@ -284,12 +295,32 @@ func describeOne(file string, o Op, verb string, add func(string)) {
 		add(fmt.Sprintf("%s:%d %s coin line: %s", file, o.Line, verb, t))
 		return
 	}
-	if a := reAddr.FindString(t); a != "" {
-		add(fmt.Sprintf("%s:%d %s address %s", file, o.Line, verb, short(a)))
+	if as := bareAddrs(t); len(as) > 0 {
+		add(fmt.Sprintf("%s:%d %s address %s", file, o.Line, verb, short(as[0])))
 	}
 }
 
+// bareAddrs returns addresses written as values, leaving out those that
+// are only a namespace segment of a package path (".../g1abc.../pkg").
+func bareAddrs(line string) []string {
+	var out []string
+	for _, ix := range reAddr.FindAllStringIndex(line, -1) {
+		if ix[0] > 0 && line[ix[0]-1] == '/' {
+			continue
+		}
+		out = append(out, line[ix[0]:ix[1]])
+	}
+	return out
+}
+
 func short(a string) string { return a[:7] + ".." + a[len(a)-4:] }
+
+// display returns a line for a notable entry: whitespace collapsed and
+// addresses shortened, so the change fits in 120 characters.
+func display(line string) string {
+	line = reAddr.ReplaceAllStringFunc(line, short)
+	return strings.Join(strings.Fields(line), " ")
+}
 
 // Clean applies the same character rules as the lineage realm, so what the
 // CLI prints is exactly what the realm will store.

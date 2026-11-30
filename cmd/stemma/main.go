@@ -42,6 +42,7 @@ func main() {
 	workers := fs.Int("workers", 6, "scan: parallel fetches")
 	key := fs.String("key", "", "observe: gnokey key name")
 	realmPath := fs.String("realm", LineageRealm, "lineage realm path")
+	cmdOnly := fs.Bool("cmd-only", false, "observe: print only the gnokey command")
 	_ = fs.Parse(args)
 	net, ok := chain.Networks[*network]
 	if !ok {
@@ -74,9 +75,11 @@ func main() {
 	case "observe":
 		need(rest, 2)
 		r := diff(c, rest[0], rest[1])
-		printDiff(r)
-		fmt.Println()
-		fmt.Println("# Record this observation on " + net.Name + " (you sign it with your own key):")
+		if !*cmdOnly {
+			printDiff(r)
+			fmt.Println()
+			fmt.Println("# Record this observation on " + net.Name + " (you sign it with your own key):")
+		}
 		fmt.Println(observeCmd(net, *realmPath, *key, r))
 	case "scan":
 		check(scan(c, *out, *minSim, *workers))
