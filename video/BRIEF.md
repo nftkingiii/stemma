@@ -26,7 +26,7 @@
 - CLI: real `stemma diff` output captured as text from testbench, shown in a terminal panel.
 - Logo: brand/mark.svg, brand/card.png. Palette: ground #0B1411, ink #CFEADB, rubric #FF4B2B, dim #6F8F80. Type: Sora 600 (display), JetBrains Mono (code and captions).
 - Reference: none named. Grammar: real page captures, camera push into the line that matters, one read at a time.
-- Music: synthesized cues only (sfx.mjs), no bed. Voice: none; on-screen captions carry the story so it works muted. Offline Kokoro TTS can be added later at no cost if wanted.
+- Music: synthesized cues only (sfx.mjs), no bed. Voice: offline Kokoro TTS (kokoro-v1.0.onnx, voice af_heart, no key, no cost), script in narration.json, built by voiceover.py; captions still carry the story muted; subtitles in out/vo.srt.
 
 ## Gates
 1. Brief + truth sheet agreed

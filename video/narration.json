@@ -1,0 +1,66 @@
+{
+  "voice": "af_heart",
+  "note": "Each line starts at t and must end before end. Numbers are spoken as words; on-screen text carries the digits.",
+  "lines": [
+    {
+      "t": 0.3,
+      "end": 6.9,
+      "text": "On gno.land, gnoweb warns you: read the code before you send coins."
+    },
+    {
+      "t": 7.4,
+      "end": 15.7,
+      "text": "But a fork can look exactly like the realm it came from. The new playground makes one in a single click."
+    },
+    {
+      "t": 16.2,
+      "end": 20.3,
+      "text": "Stemma fingerprints both packages' public source, and diffs them."
+    },
+    {
+      "t": 20.5,
+      "end": 24.6,
+      "text": "This fork kept ninety-seven percent of the code."
+    },
+    {
+      "t": 25.0,
+      "end": 30.8,
+      "text": "But the admin, and the fee treasury, now point to the forker's address."
+    },
+    {
+      "t": 31.4,
+      "end": 38.2,
+      "text": "Stemma records the finding on chain: the parent, both fingerprints, and the lines that changed."
+    },
+    {
+      "t": 38.5,
+      "end": 45.8,
+      "text": "With the exact command anyone can run to check it. This first record comes from our own key, on the Onyx testnet."
+    },
+    {
+      "t": 46.4,
+      "end": 50.2,
+      "text": "A realm can declare its own parent. The VM names the caller."
+    },
+    {
+      "t": 50.2,
+      "end": 56.4,
+      "text": "Or any reader signs an observation. If readers ever disagree, anyone can check who is wrong."
+    },
+    {
+      "t": 56.6,
+      "end": 65.8,
+      "text": "If your realm started as someone else's, say so, with one line in init."
+    },
+    {
+      "t": 66.4,
+      "end": 73.7,
+      "text": "Scanning all of Onyx, Stemma found five hundred sixteen likely parent links."
+    },
+    {
+      "t": 74.3,
+      "end": 79.6,
+      "text": "Stemma. Which realms were copied from which, and what each copy changed."
+    }
+  ]
+}
