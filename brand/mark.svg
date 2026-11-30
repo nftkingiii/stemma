@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Stemma">
+  <title>Stemma</title>
+  <!-- A stemma: the original at the top, its copies below.
+       The rubric-red branch is the copy that changed. -->
+  <rect width="64" height="64" rx="14" fill="#0B1411"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+    <path d="M32 15 L32 26 M32 26 L19 37 M32 26 L45 37 M19 37 L19 49" stroke="#CFEADB"/>
+    <path d="M45 37 L45 49" stroke="#FF4B2B"/>
+  </g>
+  <circle cx="32" cy="14" r="5.5" fill="#CFEADB"/>
+  <circle cx="19" cy="37" r="4.5" fill="#CFEADB"/>
+  <circle cx="45" cy="37" r="4.5" fill="#CFEADB"/>
+  <circle cx="19" cy="50" r="4.5" fill="#CFEADB"/>
+  <rect x="40.5" y="45.5" width="9" height="9" rx="2" fill="#FF4B2B"/>
+</svg>

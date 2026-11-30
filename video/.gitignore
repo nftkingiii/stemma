@@ -1,0 +1,7 @@
+node_modules/
+out/
+.env
+assets/capture/flow/
+docs/prev/
+assets/data.js
+assets/capture/

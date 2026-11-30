@@ -1,0 +1,318 @@
+<!doctype html>
+<!-- Stemma demo film. Every frame is a pure function of t (seek(t)): no CSS transitions, timers or carried state.
+     Pages are real captures of onyx.testnets.gno.land (capture-pages.mjs); the terminal text is real `stemma diff`
+     output (assets/capture/diff.txt); numbers come from assets/scan.json. See BRIEF.md for the truth sheet. -->
+<html><head><meta charset="utf-8"><title>stemma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=JetBrains+Mono:wght@400;500;700&display=block" rel="stylesheet">
+<style>html,body{margin:0;background:#0B1411}canvas{display:block;max-width:100vw;max-height:100vh;margin:auto}</style>
+</head><body>
+<canvas id="c"></canvas>
+<script src="lib/motion.js"></script>
+<script src="assets/data.js"></script>
+<script>
+const Q = new URLSearchParams(location.search);
+const W = 1920, H = 1080;
+window.FILM = { w: W, h: H, dur: 80, fps: 30 };
+
+const C = { bg: '#0B1411', ink: '#CFEADB', dim: '#6F8F80', faint: '#24352D', rubric: '#FF4B2B', term: '#07100D', plate: 'rgba(11,20,17,0.92)' };
+const F = { display: 'Sora, sans-serif', mono: '"JetBrains Mono", monospace' };
+
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const g = cv.getContext('2d');
+
+// ---- Real assets
+const IMG = {};
+function img(name, src) { const i = new Image(); i.src = src; IMG[name] = i; return i.decode().catch(() => { IMG[name] = null; }); }
+const DIFF = window.DATA.diff, SCAN = window.DATA.scan, BOX = window.DATA.boxes;
+window.ready = Promise.all([
+  document.fonts.load(`600 100px Sora`), document.fonts.load(`500 100px Sora`),
+  document.fonts.load(`400 40px "JetBrains Mono"`), document.fonts.load(`500 40px "JetBrains Mono"`), document.fonts.load(`700 40px "JetBrains Mono"`),
+  img('child', 'assets/capture/child.png'), img('parent', 'assets/capture/parent.png'),
+  img('record', 'assets/capture/record.png'), img('home', 'assets/capture/home.png'),
+]);
+
+// ---- Helpers
+const SP = (t, t0, k = 170, d = 26) => spring(t - t0, k, d);
+function text(str, x, y, size, o = {}) {
+  g.save(); g.font = `${o.weight || 500} ${size}px ${o.font || F.mono}`; g.fillStyle = o.color || C.ink;
+  g.textAlign = o.align || 'left'; g.textBaseline = o.base || 'middle'; g.globalAlpha *= o.alpha ?? 1;
+  if (o.track != null) g.letterSpacing = o.track + 'px';
+  g.fillText(str, x, y); const w = g.measureText(str).width; g.restore(); return w;
+}
+function measure(str, size, o = {}) { g.save(); g.font = `${o.weight || 500} ${size}px ${o.font || F.mono}`; if (o.track != null) g.letterSpacing = o.track + 'px'; const w = g.measureText(str).width; g.restore(); return w; }
+function rrect(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+
+// A page capture seen through a camera: css point (cx, cy) sits at screen (sx, sy) at scale s.
+// The page is clipped to its own bounds (and an optional screen rect) with rounded corners.
+function page(name, cam, alpha = 1, clip) {
+  const i = IMG[name], b = BOX && BOX[name]; if (!b) return;
+  const { cx, cy, s, sx, sy } = cam;
+  const x0 = sx - cx * s, y0 = sy - cy * s, pw = b.size.w * s, ph = b.size.h * s;
+  g.save(); g.globalAlpha *= alpha;
+  if (clip) { g.beginPath(); g.rect(clip.x, clip.y, clip.w, clip.h); g.clip(); }
+  g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 40; g.shadowOffsetY = 14;
+  rrect(x0, y0, pw, ph, 16 * Math.min(1, s)); g.fillStyle = '#fff'; g.fill();
+  g.shadowColor = 'transparent';
+  rrect(x0, y0, pw, ph, 16 * Math.min(1, s)); g.clip();
+  if (i) g.drawImage(i, x0, y0, pw, ph);
+  else { g.fillStyle = C.rubric; g.fillRect(x0, y0, pw, ph); text('MISSING ASSET ' + name, x0 + 40, y0 + 60, 40); }
+  g.restore();
+}
+// Screen rect of a css box under a camera.
+function onScreen(cam, bx) { return { x: cam.sx + (bx.x - cam.cx) * cam.s, y: cam.sy + (bx.y - cam.cy) * cam.s, w: bx.w * cam.s, h: bx.h * cam.s }; }
+// Rubric marker: a bracket that draws on around a box (k 0..1).
+function mark(r, k, pad = 8) {
+  if (k <= 0) return;
+  const x = r.x - pad, y = r.y - pad, w = r.w + 2 * pad, h = r.h + 2 * pad;
+  g.save(); g.strokeStyle = C.rubric; g.lineWidth = 4; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x, y + h); g.lineTo(x + w * clamp(k), y + h); g.stroke();
+  g.globalAlpha = clamp(k * 1.5) * 0.12; g.fillStyle = C.rubric; g.fillRect(x, y, w, h);
+  g.restore();
+}
+// Caption: plate + rubric bar + mono text, bottom left. Rises 14px on a spring, swaps out cleanly.
+function caption(t, t0, t1, str, sub) {
+  const a = swapAlpha(t, t0, t1); if (a <= 0) return;
+  const rise = (1 - SP(t, t0, 260, 30)) * 14;
+  const size = 40, x = 150, y = 948 + rise;
+  const w = Math.max(measure(str, size), sub ? measure(sub, 24) : 0);
+  g.save(); g.globalAlpha = a;
+  rrect(x - 34, y - 46, w + 74, sub ? 128 : 92, 12); g.fillStyle = C.plate; g.fill();
+  g.fillStyle = C.rubric; g.fillRect(x - 18, y - 22, 6, 44);
+  text(str, x, y, size, { color: C.ink });
+  if (sub) text(sub, x, y + 46, 24, { color: C.dim, weight: 400 });
+  g.restore();
+}
+function camT(t, keys, k = 90, d = 22) {      // camera = per-field track()
+  const f = n => track(t, keys.map(([tt, c]) => [tt, c[n]]), k, d);
+  return { cx: f('cx'), cy: f('cy'), s: f('s'), sx: f('sx'), sy: f('sy') };
+}
+
+// ---- Scenes (global time t; each scene paints only inside its window, so seams can overlap)
+
+// 01: the fork's own page, push into gnoweb's notice (0-7)
+const NOTICE = { x: 50, y: 62, w: 640, h: 24 };   // measured on child.png (notice row, css px)
+function s01(t) {
+  if (t > 8.2) return;
+  const cam = camT(t, [[0, { cx: 800, cy: 450, s: 1.0, sx: 960, sy: 540 }], [1.0, { cx: 380, cy: 120, s: 1.75, sx: 860, sy: 420 }]], 55, 16);
+  // 7.0+: shrink into the right half of the split (morph into s02)
+  const m = SP(t, 7.0, 120, 22);
+  const split = { cx: 800, cy: 230, s: 0.56, sx: 1440, sy: 470 };
+  const c = { cx: lerp(cam.cx, split.cx, m), cy: lerp(cam.cy, split.cy, m), s: lerp(cam.s, split.s, m), sx: lerp(cam.sx, split.sx, m), sy: lerp(cam.sy, split.sy, m) };
+  page('child', c, t < 7.0 ? 1 : 1 - seg(t, 7.9, 8.2));
+  if (t < 7.0) mark(onScreen(c, NOTICE), SP(t, 2.0, 200, 26) * (1 - seg(t, 6.6, 7.0)), 10);
+  caption(t, 0.3, 1.9, 'A realm on gno.land\'s Onyx testnet.');
+  caption(t, 2.0, 4.9, 'gnoweb warns: read the code before you send coins.');
+  caption(t, 5.0, 7.0, 'Nobody reads the code.');
+}
+
+// 02: parent and fork side by side (7-16)
+function s02(t) {
+  if (t < 7.0 || t > 16.6) return;
+  const inP = SP(t, 7.15, 120, 22);
+  const out = SP(t, 15.9, 140, 24);            // both slide up and away as the terminal rises
+  const L = { cx: 800, cy: 230, s: 0.56, sx: lerp(-500, 480, inP), sy: 470 - out * 900 };
+  const R = { cx: 800, cy: 230, s: 0.56, sx: 1440, sy: 470 - out * 900 };
+  const crop = { x: 0, y: 0, w: W, h: 470 - out * 900 + 150 };   // the top of each page: header, notice, title
+  page('parent', L, 1, crop); if (t >= 8.2) page('child', R, 1, crop);
+  const la = seg(t, 8.0, 8.4) * (1 - out);
+  text('/r/g19dzk5..rn4w/sinopia/core', 480 - 448, 300 - out * 900, 28, { color: C.dim, alpha: la });
+  text('/r/g1pq6px..h069/sinopia/core', 1440 - 448, 300 - out * 900, 28, { color: C.dim, alpha: la });
+  caption(t, 8.4, 11.6, 'Two realms. One is a fork of the other.');
+  caption(t, 11.8, 15.8, 'They look the same. gnoweb\'s playground makes a fork one click.');
+}
+
+// 03: the real `stemma diff` output (16-31)
+function s03(t) {
+  if (t < 15.9 || t > 31.8) return;
+  const rise = SP(t, 15.9, 140, 24), leave = SP(t, 30.9, 160, 26);
+  const top = 1080 - rise * 1000 + leave * -1100;
+  // camera push into the first notable line
+  const push = SP(t, 24.2, 60, 18) * (1 - SP(t, 30.4, 120, 24));
+  const z = 1 + push * 0.12;                      // gentle push; the whole admin line stays in frame
+  g.save();
+  g.translate(960, 540); g.scale(z, z); g.translate(-960 + push * 50, -540 + push * -60);
+  rrect(110, top, 1700, 960, 18); g.fillStyle = C.term; g.fill();
+  g.strokeStyle = C.faint; g.lineWidth = 2; g.stroke();
+  // header dots
+  [0, 1, 2].forEach(k => { g.beginPath(); g.arc(150 + k * 28, top + 34, 7, 0, 7); g.fillStyle = k === 0 ? C.rubric : C.faint; g.fill(); });
+  text('testbench  ~/stemma', 960, top + 34, 22, { color: C.dim, align: 'center', weight: 400 });
+  const x = 160, lh = 40; let y = top + 100;
+  const cmd = 'stemma diff gno.land/r/g1pq6px...h069/sinopia/core gno.land/r/g19dzk5...rn4w/sinopia/core';
+  const typed = Math.floor(clamp((t - 16.3) / 2.4) * cmd.length);
+  text('$', x, y, 26, { color: C.rubric });
+  text(cmd.slice(0, typed), x + 30, y, 26, { color: C.ink });
+  if (t < 19.0 && Math.floor(t * 2) % 2 === 0) { g.fillStyle = C.ink; g.fillRect(x + 30 + measure(cmd.slice(0, typed), 26) + 4, y - 14, 14, 28); }
+  y += lh * 1.4;
+  // output, line by line, from the real diff.txt (first 14 lines)
+  const out = DIFF.slice(0, 14);
+  out.forEach((line, n) => {
+    const tn = n < 5 ? 19.0 + n * 0.12 : n < 7 ? 19.9 : 22.0 + (n - 7) * 0.32;
+    const a = seg(t, tn, tn + 0.06); if (a <= 0) { y += lh; return; }
+    let color = C.dim;
+    if (line.startsWith('FORK')) color = C.ink;
+    if (line.startsWith('  - ')) color = C.ink;
+    const isAdmin = line.includes('admin.gno:26');
+    const w = text(line, x, y, 26, { color, alpha: a, weight: line.startsWith('FORK') ? 700 : 400 });
+    if (line.startsWith('FORK')) mark({ x, y: y - 16, w, h: 32 }, SP(t, 20.2, 200, 26), 6);
+    if (isAdmin) mark({ x: x + 40, y: y - 16, w: w - 40, h: 32 }, SP(t, 25.6, 160, 24), 6);
+    y += lh;
+  });
+  g.restore();
+  caption(t, 16.4, 19.6, 'Stemma reads both packages\' public source.');
+  caption(t, 20.0, 23.8, 'The fork kept 97% of the parent\'s code.');
+  caption(t, 27.4, 30.8, 'The admin and the fee treasury now point to the forker.', 'admin.gno:26 and :28  ·  g19dzk5..rn4w  ->  g1pq6px..h069');
+}
+
+// 04: the on-chain record (31-46)
+function s04(t) {
+  if (t < 30.9 || t > 46.8) return;
+  const b = BOX.record.el;
+  const enter = SP(t, 30.9, 140, 24), leave = SP(t, 45.9, 140, 24);
+  const keys = [
+    [31.0, { cx: 560, cy: 330, s: 1.45, sx: 760, sy: 420 }],
+    [34.0, { cx: 560, cy: 420, s: 1.5, sx: 820, sy: 430 }],
+    [37.0, { cx: 600, cy: 500, s: 1.62, sx: 900, sy: 440 }],
+    [41.2, { cx: 560, cy: 676, s: 1.45, sx: 860, sy: 450 }],
+    [44.0, { cx: 800, cy: 520, s: 0.86, sx: 960, sy: 500 }],
+  ];
+  const cam = camT(t, keys, 70, 20);
+  cam.sy += (1 - enter) * 1100; cam.sx -= leave * 2100;
+  page('record', cam);
+  mark(onScreen(cam, b.fork), SP(t, 34.6, 200, 26) * (1 - seg(t, 36.8, 37.2)), 6);
+  mark(onScreen(cam, b.admin), SP(t, 37.8, 200, 26) * (1 - seg(t, 40.8, 41.2)), 6);
+  mark(onScreen(cam, b.fees), SP(t, 38.6, 200, 26) * (1 - seg(t, 40.8, 41.2)), 6);
+  mark(onScreen(cam, b.recompute), SP(t, 41.8, 200, 26) * (1 - seg(t, 43.8, 44.2)), 6);
+  const sub = 'Onyx testnet  ·  observed by 1 reader (our own key)';
+  caption(t, 31.4, 34.4, 'Stemma records the finding on chain.', sub);
+  caption(t, 34.5, 37.6, 'Parent, fingerprints, and how much was kept.', sub);
+  caption(t, 37.7, 41.5, 'The same changed lines, now public.', sub);
+  caption(t, 41.6, 45.8, 'And the command anyone can run to check it.', sub);
+}
+
+// 05: how trust works, drawn once (46-56)
+function node(x, y, r, color, k) { if (k <= 0) return; g.beginPath(); g.arc(x, y, r * k, 0, 7); g.fillStyle = color; g.fill(); }
+function hline(x1, x2, y, color, k) { if (k <= 0) return; g.save(); g.strokeStyle = color; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y); g.lineTo(lerp(x1, x2, clamp(k)), y); g.stroke(); g.restore(); }
+function s05(t) {
+  if (t < 45.9 || t > 56.8) return;
+  const enter = SP(t, 45.9, 140, 24), leave = SP(t, 55.9, 140, 24);
+  g.save(); g.translate((1 - enter) * 1900, -leave * 1100);
+  g.translate(960, 470); g.scale(1.28, 1.28); g.translate(-960, -470);
+  // left: declared
+  const lx = 170;
+  text('DECLARED', lx, 200, 26, { color: C.rubric, weight: 700, track: 3, alpha: seg(t, 46.3, 46.6) });
+  text('by the realm itself', lx, 244, 30, { color: C.dim, alpha: seg(t, 46.3, 46.6) });
+  const k1 = SP(t, 46.8, 160, 24), k2 = SP(t, 47.6, 160, 24), k3 = SP(t, 48.4, 160, 24);
+  node(lx + 14, 380, 14, C.ink, k1); text('r/bob/dice2  init()', lx + 50, 380, 30, { alpha: k1 });
+  hline(lx + 14, lx + 14, 380, C.ink, 0);
+  g.save(); g.strokeStyle = C.ink; g.lineWidth = 4; g.beginPath(); g.moveTo(lx + 14, 394); g.lineTo(lx + 14, lerp(394, 486, k2)); g.stroke(); g.restore();
+  node(lx + 14, 500, 14, C.ink, k2); text('lineage.Declare(cross, parent, note)', lx + 50, 500, 30, { alpha: k2 });
+  text('the VM tells Stemma who is calling:', lx + 50, 580, 26, { color: C.dim, alpha: k3 });
+  text('nobody can declare for another realm', lx + 50, 618, 26, { color: C.dim, alpha: k3 });
+  // right: observed
+  const rx = 1030;
+  text('OBSERVED', rx, 200, 26, { color: C.rubric, weight: 700, track: 3, alpha: seg(t, 50.0, 50.3) });
+  text('by any reader, signed', rx, 244, 30, { color: C.dim, alpha: seg(t, 50.0, 50.3) });
+  const rows = [
+    ['reader A', 'sf1:34a0ddd6b75f', C.ink, 50.5],
+    ['reader B', 'sf1:34a0ddd6b75f', C.ink, 51.0],
+    ['reader C', 'sf1:9b1e07c2aa41', C.rubric, 52.0],
+  ];
+  rows.forEach(([who, fp, col, t0], n) => {
+    const k = SP(t, t0, 180, 24), y = 380 + n * 80;
+    node(rx + 14, y, 12, col, k);
+    text(who, rx + 50, y, 30, { alpha: k, color: C.dim });
+    text(fp, rx + 230, y, 30, { alpha: k, color: col });
+  });
+  const ka = SP(t, 51.5, 180, 24), kd = SP(t, 52.6, 180, 24);
+  text('agree', rx + 620, 420, 30, { alpha: ka * (1 - kd), color: C.ink, weight: 700 });
+  text('disputed: someone is wrong', rx + 50, 640, 30, { alpha: kd, color: C.rubric, weight: 700 });
+  text('illustration: today only reader A (our key) exists', rx + 50, 690, 22, { alpha: kd, color: C.dim, weight: 400 });
+  g.restore();
+  caption(t, 54.0, 55.9, 'Source on gno.land never changes. Anyone can recheck.');
+}
+
+// 06: the declare snippet on the home page (56-66)
+function s06(t) {
+  if (t < 55.9 || t > 66.8) return;
+  const b = BOX.home.el;
+  const enter = SP(t, 55.9, 140, 24);
+  const cam = camT(t, [[56.0, { cx: 520, cy: 760, s: 1.25, sx: 800, sy: 420 }], [59.6, { cx: 470, cy: 860, s: 1.45, sx: 820, sy: 470 }]], 60, 18);
+  cam.sy += (1 - enter) * 1100;
+  const back = SP(t, 65.9, 110, 22);                // pushes back and dims under the numbers
+  cam.s = lerp(cam.s, 0.62, back); cam.cx = lerp(cam.cx, 800, back); cam.cy = lerp(cam.cy, 700, back); cam.sx = lerp(cam.sx, 960, back); cam.sy = lerp(cam.sy, 540, back);
+  page('home', cam, 1 - back * 0.86);
+  mark(onScreen(cam, b.importline), SP(t, 56.8, 200, 26) * (1 - seg(t, 59.4, 59.8)), 6);
+  mark(onScreen(cam, b.declarecall), SP(t, 60.2, 200, 26) * (1 - seg(t, 65.4, 65.8)), 6);
+  caption(t, 56.6, 59.8, 'A realm that started as someone else\'s can say so.');
+  caption(t, 60.0, 65.8, 'One line in init.', 'live on Onyx; no realm has declared yet');
+}
+
+// 07: the chain-wide scan (66-74)
+function s07(t) {
+  if (t < 65.9 || t > 74.8) return;
+  const leave = SP(t, 73.9, 140, 24);
+  g.save(); g.translate(0, -leave * 1100);
+  // backdrop: real scan rows, dim, drifting
+  SCAN.rows.forEach((r, n) => text(r, 120, 120 + n * 72 - (t - 66) * 14, 26, { color: C.faint, weight: 400, alpha: seg(t, 66.0, 66.6) }));
+  const nums = [
+    [SCAN.packages, 'packages scanned on Onyx', 66.4],
+    [SCAN.edges, 'likely parent links', 68.9],
+    [SCAN.cross, 'between different deploying addresses', 71.4],
+  ];
+  nums.forEach(([v, label, t0], n) => {
+    const k = SP(t, t0, 120, 24); if (k <= 0) return;
+    const shown = Math.round(v * clamp((t - t0) / 1.1));
+    const y = 330 + n * 190;
+    g.save(); g.globalAlpha = clamp(k * 1.4);
+    rrect(140, y - 80, 1640, 160, 14); g.fillStyle = C.plate; g.fill(); g.restore();
+    text(shown.toLocaleString('en-US'), 190, y, 110, { font: F.display, weight: 600, color: n === 2 ? C.rubric : C.ink, alpha: clamp(k * 1.4), track: -3 });
+    text(label, 640, y + 8, 38, { color: C.ink, alpha: clamp(k * 1.4) });
+  });
+  text('inferred from line overlap and deploy order · scan of ' + SCAN.scanned_at.slice(0, 10) + ' · a different address is not always a different person',
+    150, 930, 22, { color: C.dim, weight: 400, alpha: seg(t, 71.8, 72.4) });
+  g.restore();
+}
+
+// 08: end card (74-80)
+function s08(t) {
+  if (t < 73.9) return;
+  const enter = SP(t, 73.9, 140, 24);
+  g.save(); g.translate(0, (1 - enter) * 1100);
+  // the mark, drawn in stemma order: root, branches, copies, then the red (changed) copy
+  const ox = 430, oy = 340, s = 7.2;                // mark.svg units -> px
+  const P = (x, y) => [ox + (x - 32) * s, oy + (y - 32) * s];
+  const seg2 = (a, b, k, col) => { if (k <= 0) return; g.save(); g.strokeStyle = col; g.lineWidth = 4 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(...P(...a)); g.lineTo(...P(lerp(a[0], b[0], clamp(k)), lerp(a[1], b[1], clamp(k)))); g.stroke(); g.restore(); };
+  const k = n => SP(t, 74.2 + n * 0.18, 220, 26);
+  seg2([32, 15], [32, 26], k(1), C.ink); seg2([32, 26], [19, 37], k(2), C.ink); seg2([32, 26], [45, 37], k(2), C.ink); seg2([19, 37], [19, 49], k(3), C.ink);
+  seg2([45, 37], [45, 49], k(5), C.rubric);
+  const dot = (x, y, r, kk) => { if (kk <= 0) return; g.beginPath(); g.arc(...P(x, y), r * s * kk, 0, 7); g.fillStyle = C.ink; g.fill(); };
+  dot(32, 14, 5.5, k(0)); dot(19, 37, 4.5, k(2)); dot(45, 37, 4.5, k(2)); dot(19, 50, 4.5, k(3));
+  const kr = k(6); if (kr > 0) { const [x, y] = P(40.5, 45.5); g.save(); g.translate(x + 4.5 * s, y + 4.5 * s); g.scale(kr, kr); rrect(-4.5 * s, -4.5 * s, 9 * s, 9 * s, 2 * s); g.fillStyle = C.rubric; g.fill(); g.restore(); }
+  const kw = SP(t, 75.2, 160, 26);
+  text('stemma', 700, 360, 190, { font: F.display, weight: 600, color: C.ink, alpha: clamp(kw * 1.5), track: -7 });
+  const kt = SP(t, 76.2, 160, 26);
+  const tx = 700, ty = 530;
+  const w1 = text('which realms were copied from which,', tx, ty, 34, { color: C.dim, alpha: kt });
+  text('and ', tx, ty + 50, 34, { color: C.dim, alpha: kt });
+  text('what each copy changed', tx + measure('and ', 34), ty + 50, 34, { color: C.rubric, alpha: kt });
+  const kl = SP(t, 77.6, 160, 26);
+  text('github.com/nftkingiii/stemma', tx, ty + 170, 30, { color: C.ink, alpha: kl });
+  text('onyx.testnets.gno.land/r/g1245z20..9lle/stemma/lineage/v2', tx, ty + 216, 26, { color: C.dim, alpha: kl, weight: 400 });
+  text('Gnome Tavern  ·  Gno.land  ·  Onyx testnet', tx, ty + 300, 24, { color: C.dim, alpha: kl, weight: 400 });
+  g.restore();
+}
+
+async function draw(t) {
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+  s01(t); s02(t); s03(t); s04(t); s05(t); s06(t); s07(t); s08(t);
+}
+window.seek = async t => { await window.ready; await draw(t); };
+
+if (!Q.has('render')) {
+  let t = 0, playing = true, last = performance.now();
+  addEventListener('click', () => playing = !playing);
+  addEventListener('keydown', e => { const d = e.shiftKey ? 1 : 1 / FILM.fps; if (e.key === 'ArrowRight') t += d; if (e.key === 'ArrowLeft') t -= d; t = loopT(t, FILM.dur); playing = false; });
+  window.ready.then(function loop(now = performance.now()) { if (playing) t = loopT(t + (now - last) / 1000, FILM.dur); last = now; draw(t); document.title = t.toFixed(2); requestAnimationFrame(loop); });
+}
+</script></body></html>

@@ -1,0 +1,21 @@
+{
+ "source": "notes/onyx-scan-2026-11-30/scan.json",
+ "scanned_at": "2026-11-30T06:17:37.71695014Z",
+ "packages": 2122,
+ "edges": 516,
+ "cross": 274,
+ "rows": [
+  "/r/g138gdm..y5gz/game33  <-  /r/g1algwp..exn7/game33   100.0%",
+  "/r/g16e6lg..x6vt/verification  <-  /r/g1jg58r..s8lp/verification   88.4%",
+  "/r/g18me5p..90ne/echo/v0  <-  /r/g1rzgxl..p7l6/alpha3/echo/v0   96.4%",
+  "/r/g19cyxv..ul0k/stairsol  <-  /r/g1rh0vd..klar/stairsol   92.8%",
+  "/r/g1algwp..exn7/game33  <-  /r/g138gdm..y5gz/game32   100.0%",
+  "/r/g1hwcp3..jj0l/mequest  <-  /r/g1pkghj..fcjh/mequest   99.9%",
+  "/r/g1jkstu..mdak/assurance/v2  <-  /r/g1jdc6h..5k5t/assurance   93.6%",
+  "/r/g1jkstu..mdak/whisper/v2  <-  /r/g1jdc6h..5k5t/whisper   91.3%",
+  "/r/g1jz6j9..ul06/sinopia/core  <-  /r/g1pq6px..h069/sinopia/core   96.0%",
+  "/r/g1jz6j9..ul06/sinopia/engines/genesis  <-  /r/g19dzk5..rn4w/minhwa2/engines/genesis   93.4%",
+  "/r/g1jz6j9..ul06/sinopia/gallery  <-  /r/g1pq6px..h069/sinopia/gallery   98.5%",
+  "/r/g1jz6j9..ul06/sinopia/mint/v1  <-  /r/g1pq6px..h069/sinopia/mint/v1   96.7%"
+ ]
+}

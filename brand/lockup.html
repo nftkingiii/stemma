@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=JetBrains+Mono:wght@500&display=block" rel="stylesheet">
+<style>
+  :root { --ground:#0B1411; --ink:#CFEADB; --rubric:#FF4B2B; --dim:#6F8F80; }
+  html,body { margin:0; background:var(--ground); }
+  .frame { display:flex; align-items:center; justify-content:center; background:var(--ground); }
+  .lockup { display:flex; align-items:center; gap:0.42em; font-family:Sora, sans-serif; color:var(--ink); }
+  .lockup img { height:1.55em; width:1.55em; }
+  .word { font-weight:600; letter-spacing:-0.035em; line-height:1; }
+  .tag { font-family:'JetBrains Mono', monospace; font-weight:500; color:var(--dim); letter-spacing:0; }
+  .tag b { color:var(--rubric); font-weight:500; }
+  .stack { display:flex; flex-direction:column; gap:0.9em; }
+</style>
+</head>
+<body>
+  <!-- ?v=lockup | card | mark -->
+  <div id="root"></div>
+<script>
+const v = new URLSearchParams(location.search).get('v') || 'lockup';
+const root = document.getElementById('root');
+const mark = 'mark.svg';
+if (v === 'mark') {
+  root.innerHTML = `<div class="frame" style="width:512px;height:512px;background:transparent"><img src="${mark}" style="width:512px;height:512px"></div>`;
+  document.body.style.background = 'transparent';
+} else if (v === 'lockup') {
+  root.innerHTML = `<div class="frame" style="width:1600px;height:600px"><div class="lockup" style="font-size:170px"><img src="${mark}"><span class="word">stemma</span></div></div>`;
+} else if (v === 'card') {
+  root.innerHTML = `<div class="frame" style="width:1200px;height:630px;justify-content:flex-start;padding-left:110px;box-sizing:border-box">
+    <div class="stack"><div class="lockup" style="font-size:120px"><img src="${mark}"><span class="word">stemma</span></div>
+    <div class="tag" style="font-size:30px">which realms were copied from which,<br>and <b>what each copy changed</b></div></div></div>`;
+}
+</script>
+</body>
+</html>
