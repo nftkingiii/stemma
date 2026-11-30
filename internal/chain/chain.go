@@ -12,7 +12,9 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/nftkingiii/stemma/internal/fingerprint"
@@ -49,10 +51,37 @@ type Client struct {
 	Net      Network
 	CacheDir string
 	HTTP     *http.Client
+	// Interval is the minimum gap between requests across all goroutines.
+	Interval time.Duration
+
+	mu   sync.Mutex
+	next time.Time // earliest time the next request may start
 }
 
 func New(net Network, cacheDir string) *Client {
-	return &Client{Net: net, CacheDir: cacheDir, HTTP: &http.Client{Timeout: 30 * time.Second}}
+	return &Client{Net: net, CacheDir: cacheDir, HTTP: &http.Client{Timeout: 30 * time.Second}, Interval: 400 * time.Millisecond}
+}
+
+// wait blocks until this client may send another request.
+func (c *Client) wait() {
+	c.mu.Lock()
+	now := time.Now()
+	start := c.next
+	if start.Before(now) {
+		start = now
+	}
+	c.next = start.Add(c.Interval)
+	c.mu.Unlock()
+	time.Sleep(time.Until(start))
+}
+
+// pause delays every request until d from now (a Retry-After answer).
+func (c *Client) pause(d time.Duration) {
+	c.mu.Lock()
+	if t := time.Now().Add(d); t.After(c.next) {
+		c.next = t
+	}
+	c.mu.Unlock()
 }
 
 // ErrNotFound is returned when a package or file does not exist.
@@ -71,10 +100,16 @@ func (c *Client) Query(path, data string) ([]byte, error) {
 			}
 			time.Sleep(d)
 		}
+		c.wait()
 		resp, err := c.HTTP.Get(u)
 		if err != nil {
 			last = err
 			continue
+		}
+		if resp.StatusCode == 429 {
+			if secs, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil && secs > 0 {
+				c.pause(time.Duration(secs) * time.Second)
+			}
 		}
 		var out struct {
 			Result struct {
