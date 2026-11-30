@@ -62,9 +62,14 @@ var ErrNotFound = errors.New("not found")
 func (c *Client) Query(path, data string) ([]byte, error) {
 	u := fmt.Sprintf("%s/abci_query?path=%%22%s%%22&data=0x%s", c.Net.RPC, path, hex.EncodeToString([]byte(data)))
 	var last error
-	for attempt := 0; attempt < 4; attempt++ {
+	for attempt := 0; attempt < 9; attempt++ {
 		if attempt > 0 {
-			time.Sleep(time.Duration(attempt) * 700 * time.Millisecond)
+			// Public RPCs rate-limit (HTTP 429): back off exponentially, up to 20 s.
+			d := time.Duration(1<<attempt) * 300 * time.Millisecond
+			if d > 20*time.Second {
+				d = 20 * time.Second
+			}
+			time.Sleep(d)
 		}
 		resp, err := c.HTTP.Get(u)
 		if err != nil {
