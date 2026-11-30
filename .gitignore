@@ -6,3 +6,4 @@ SOURCES.md
 *.tgz
 .env
 /bin/
+deliverables/
