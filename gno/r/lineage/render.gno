@@ -59,8 +59,7 @@ func renderHome() string {
 
 	b.WriteString("\n## Declare your parent\n\n")
 	b.WriteString("If your realm started as someone else's, say so from `init`. The VM tells Stemma which realm is calling, so nobody can declare on your behalf.\n\n")
-	b.WriteString("```go\nimport \"" + strings.TrimPrefix(selfWeb, "/") + "\"\n\nfunc init() {\n\tlineage.Declare(cross, \"gno.land/r/alice/dice\", \"house edge 2% -> 3%\")\n}\n```\n\n")
-	b.WriteString("Note: replace the import with this realm's full path, `gno.land" + selfWeb + "`.\n\n")
+	b.WriteString("```go\nimport lineage \"gno.land" + selfWeb + "\"\n\nfunc init() {\n\tlineage.Declare(cross, \"gno.land/r/alice/dice\", \"house edge 2% to 3%\")\n}\n```\n\n")
 
 	b.WriteString("## Check any record yourself\n\n")
 	b.WriteString("Every observation is recomputable from public source:\n\n")

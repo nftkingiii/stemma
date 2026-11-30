@@ -132,5 +132,6 @@ func TestRenderHome(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(page, "# Stemma"), page)
 	uassert.True(t, strings.Contains(page, "/r/bob/dice2"), page)
 	uassert.True(t, strings.Contains(page, "stemma diff"), page)
+	uassert.True(t, strings.Contains(page, `import lineage "gno.land/r/stemma/lineage"`), page)
 	uassert.True(t, strings.Contains(Render("r/bob/dice2"), "declared by the realm"), "short path")
 }

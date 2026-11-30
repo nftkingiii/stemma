@@ -26,7 +26,8 @@ ADDR=$($GNOKEY list | sed -n "s/.*\. $KEY (.*addr: \(g1[0-9a-z]*\).*/\1/p" | hea
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 STAGE=$(mktemp -d)
 cp -r "$ROOT/gno/." "$STAGE/"
-P=gno.land/p/$ADDR/stemma/fingerprint$SUFFIX
+P=gno.land/p/$ADDR/stemma/fingerprint
+[ "${ONLY:-}" = r ] || P=$P$SUFFIX
 R=gno.land/r/$ADDR/stemma/lineage$SUFFIX
 find "$STAGE" -type f \( -name '*.gno' -o -name 'gnomod.toml' \) -exec \
   sed -i "s#gno.land/p/stemma/fingerprint#$P#g; s#gno.land/r/stemma/lineage#$R#g" {} +
@@ -36,8 +37,12 @@ echo "  $P"
 echo "  $R"
 (cd "$STAGE" && $GNO test ./...)
 
-for pair in "p/fingerprint $P" "r/lineage $R"; do
-  set -- $pair
+# ONLY=r uploads just the realm, importing the fingerprint package already
+# deployed at the unsuffixed path.
+PAIRS="p/fingerprint:$P r/lineage:$R"
+if [ "${ONLY:-}" = r ]; then PAIRS="r/lineage:$R"; fi
+for pair in $PAIRS; do
+  set -- $(echo "$pair" | tr : " ")
   echo "uploading $2"
   $GNOKEY maketx addpkg \
     -pkgdir "$STAGE/$1" -pkgpath "$2" \
