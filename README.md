@@ -68,4 +68,5 @@ Source uses placeholder paths `gno.land/p/stemma/...` and `gno.land/r/stemma/...
 
 - Observations are open to any account. There is no stake, so a wrong observation costs nothing; it is shown next to the readers who disagree and is cheap to check.
 - `scan` finds forks by line overlap. A fork rewritten line by line will not be found, and two realms built from the same tutorial can look related.
+- "Different creator" in a scan means a different deploying address, not a different person: one builder moving from a username namespace to an address namespace shows up as two creators.
 - Notable changes are pattern-based (addresses, numbers on otherwise unchanged lines, coin calls, exported functions). The full diff is always one command away.
