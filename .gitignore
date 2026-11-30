@@ -1,0 +1,8 @@
+PROJECT_STATE.md
+HACK_EVENT_GATE.json
+SOURCES.md
+/notes/
+/evidence/private/
+*.tgz
+.env
+/bin/
