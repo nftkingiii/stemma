@@ -6,6 +6,14 @@ gnoweb's playground (v1.8) opens any deployed realm as an editable copy in one c
 
 A *stemma* is the family tree philologists draw to show which manuscript was copied from which.
 
+## Live on the Onyx testnet
+
+- Lineage realm: https://onyx.testnets.gno.land/r/g1245z2040e30jx70d3t0e8ufycvxjmuz3mj9lle/stemma/lineage/v2
+- Fingerprint package: https://onyx.testnets.gno.land/p/g1245z2040e30jx70d3t0e8ufycvxjmuz3mj9lle/stemma/fingerprint
+- Example record, a fork whose admin and fee treasury were moved to the forker's address: https://onyx.testnets.gno.land/r/g1245z2040e30jx70d3t0e8ufycvxjmuz3mj9lle/stemma/lineage/v2:gno.land/r/g1pq6pxhgxk2uw5shg5le6glfydpxcu74k0zh069/sinopia/core
+
+`lineage/v2` replaced `lineage` (v1) to fix the import line in its own help text; deployed packages cannot be edited. The first records were observed by the deployer's key; independent readers are what turn a record into an agreed or disputed one.
+
 ## What is on chain
 
 | Package | What it does |
@@ -23,7 +31,7 @@ A realm cannot read another package's source from inside the VM (`chain/runtime`
 ## Use it from your realm
 
 ```go
-import "gno.land/r/<deployer>/stemma/lineage"
+import lineage "gno.land/r/g1245z2040e30jx70d3t0e8ufycvxjmuz3mj9lle/stemma/lineage/v2"
 
 func init() {
 	lineage.Declare(cross, "gno.land/r/alice/dice", "house edge 2% to 3%")
