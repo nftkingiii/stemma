@@ -41,6 +41,7 @@ var Networks = map[string]Network{
 		Name:    "mainnet",
 		ChainID: "gnoland-1",
 		RPC:     "https://rpc.gno.land",
+		Indexer: "https://indexer.gno.land/graphql/query",
 		Web:     "https://gno.land",
 	},
 }
