@@ -159,7 +159,7 @@ func observeCmd(net chain.Network, realm, key string, r compare.Result) string {
 		"  -args " + strconv.Itoa(r.Added),
 		"  -args " + strconv.Itoa(r.Removed),
 		"  -args " + q(strings.Join(r.Notable, "|")),
-		"  -gas-fee 1000000ugnot -gas-wanted 30000000",
+		"  -gas-fee 50000ugnot -gas-wanted 30000000 -max-deposit 5000000ugnot",
 		"  -chainid " + net.ChainID + " -remote " + net.RPC + ":443",
 		"  -broadcast " + key,
 	}, " \\\n")

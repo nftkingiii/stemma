@@ -18,6 +18,10 @@ case "$NET" in
   *) echo "unknown network $NET" >&2; exit 2 ;;
 esac
 
+# Gas is priced at 1ugnot per 1,000 gas (auth/gasprice, 2026-12-11): 100M gas costs 0.1 GNOT.
+# The storage deposit is 100ugnot per byte; the realm needs about 4.2 GNOT, the package 0.65 GNOT.
+GAS_FEE=${GAS_FEE:-150000ugnot}
+MAX_DEPOSIT=${MAX_DEPOSIT:-10000000ugnot}
 GNOKEY=${GNOKEY:-gnokey}
 GNO=${GNO:-gno}
 ADDR=$($GNOKEY list | sed -n "s/.*\. $KEY (.*addr: \(g1[0-9a-z]*\).*/\1/p" | head -1)
@@ -46,7 +50,7 @@ for pair in $PAIRS; do
   echo "uploading $2"
   $GNOKEY maketx addpkg \
     -pkgdir "$STAGE/$1" -pkgpath "$2" \
-    -gas-fee 1000000ugnot -gas-wanted 100000000 -max-deposit 100000000ugnot \
+    -gas-fee "$GAS_FEE" -gas-wanted 100000000 -max-deposit "$MAX_DEPOSIT" \
     -chainid "$CHAIN" -remote "$REMOTE" -broadcast "$KEY"
 done
 case "$NET" in
