@@ -6,7 +6,17 @@ gnoweb's playground (v1.8) opens any deployed realm as an editable copy in one c
 
 A *stemma* is the family tree philologists draw to show which manuscript was copied from which.
 
-## Live on the Onyx testnet
+## Live on gno.land mainnet
+
+- Lineage realm: https://gno.land/r/g1245z2040e30jx70d3t0e8ufycvxjmuz3mj9lle/stemma/lineage
+- Fingerprint package: https://gno.land/p/g1245z2040e30jx70d3t0e8ufycvxjmuz3mj9lle/stemma/fingerprint
+- Example record, a fork whose `collectionOwner` and `royaltyRecipient` were set to the new deployer's address: https://gno.land/r/g1245z2040e30jx70d3t0e8ufycvxjmuz3mj9lle/stemma/lineage:gno.land/r/g17cjym5e9hhws46lt6329pv2gtx2ay0503hgems/gems/stable
+
+Four records so far (three forks and one exact copy), each checked with `stemma diff -net mainnet` before it was signed. To recheck a mainnet record, add `-net mainnet` to the command its page shows; the CLI reads Onyx by default.
+
+A scan of all 753 mainnet packages (2026-12-11) found 70 likely parent links, 6 between different deploying addresses.
+
+## Also on the Onyx testnet
 
 - Lineage realm: https://onyx.testnets.gno.land/r/g1245z2040e30jx70d3t0e8ufycvxjmuz3mj9lle/stemma/lineage/v2
 - Fingerprint package: https://onyx.testnets.gno.land/p/g1245z2040e30jx70d3t0e8ufycvxjmuz3mj9lle/stemma/fingerprint
